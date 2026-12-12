@@ -1,0 +1,6 @@
+Scorp's Dash Mechanic, v1, by eVoletScorpion
+https://github.com/eVoletScorpion/Scorp-s-Dash-Mechanic/releases/tag/v1
+License included in Scorp-LICENSE.txt (GPL-3.0).
+The four editable KeyframeSequences in src/shared/DashPoses were extracted
+from Scorp.s.Dash.Mechanic.rbxm and converted to Roblox XML on 2026-12-12.
+No scripts, sounds or other components from the release are included.

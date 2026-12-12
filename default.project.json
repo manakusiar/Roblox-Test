@@ -4,6 +4,12 @@
     "$className": "DataModel",
 
     "ReplicatedStorage": {
+      "DashRequest": {
+        "$className": "RemoteEvent"
+      },
+      "SprintRequest": {
+        "$className": "RemoteEvent"
+      },
       "Shared": {
         "$path": "src/shared"
       }
@@ -16,6 +22,17 @@
     },
 
     "StarterPlayer": {
+      "$properties": {
+        "GameSettingsAvatar": "R6",
+        "CharacterWalkSpeed": 16,
+        "CharacterUseJumpPower": true,
+        "CharacterJumpPower": 50,
+        "CameraMode": "Classic",
+        "CameraMinZoomDistance": 3,
+        "CameraMaxZoomDistance": 20,
+        "EnableMouseLockOption": false,
+        "LoadCharacterAppearance": true
+      },
       "StarterPlayerScripts": {
         "Client": {
           "$path": "src/client"
