@@ -1,7 +1,6 @@
 local Dash = {
     Distance = 16,
     Duration = 0.28,
-    Cooldown = 1,
     Sound = {
         Id = "rbxassetid://136320987701592", -- Quick Dash by GGMANOOOTH
         Duration = 0.54,

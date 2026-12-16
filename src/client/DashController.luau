@@ -1,7 +1,6 @@
 local storage = game:GetService("ReplicatedStorage")
 local run = game:GetService("RunService")
 local player = game:GetService("Players").LocalPlayer
-local input = game:GetService("UserInputService")
 local shared = storage:WaitForChild("Shared")
 local config = require(shared:WaitForChild("Dash"))
 local lock = require(script.Parent:WaitForChild("ShiftLock"))
@@ -9,6 +8,7 @@ local remote = storage:WaitForChild("DashRequest")
 local folder = shared:WaitForChild("DashPoses")
 local afterimage = require(script.Parent:WaitForChild("DashAfterimages"))
 local playEffects = require(script.Parent:WaitForChild("DashEffects"))
+local options = require(script.Parent:WaitForChild("PlayerOptions"))
 local poses = {}
 local active = {}
 local Dash = {}
@@ -29,13 +29,8 @@ local function flat(v)
     return Vector3.new(v.X, 0, v.Z)
 end
 
-local lastRequest = -math.huge
-input.InputBegan:Connect(function(key, processed)
-    if processed or key.KeyCode ~= Enum.KeyCode.Q or input:GetFocusedTextBox()
-        or game:GetService("GuiService").MenuIsOpen or os.clock() - lastRequest < 0.15 then
-        return
-    end
-    local character = player.Character
+function Dash.getAim(character)
+    if game:GetService("GuiService").MenuIsOpen then return nil end
     local h = character and character:FindFirstChildOfClass("Humanoid")
     if not h or not config.canUse(h) or active[character] then
         return
@@ -45,10 +40,9 @@ input.InputBegan:Connect(function(key, processed)
         dir = flat(h.RootPart.CFrame.LookVector)
     end
     if dir.Magnitude > 0.01 then
-        lastRequest = os.clock()
-        remote:FireServer(character, dir.Unit, lock.isActive())
+        return { direction = dir.Unit, locked = lock.isActive() }
     end
-end)
+end
 
 local function finish(character, dash)
     if dash.velocity then
@@ -91,7 +85,8 @@ local function playDashSound(root)
         offset += if offset > 0 then -1 else 1
     end
     sound.PlaybackSpeed = settings.BaseSpeed + offset * settings.SpeedVariation
-    sound.Volume = settings.Volume * (1 + audioRandom:NextNumber(-1, 1) * settings.VolumeVariation)
+    sound.Volume = settings.Volume * (options.DashVolume / 100)
+        * (1 + audioRandom:NextNumber(-1, 1) * settings.VolumeVariation)
     local started = os.clock()
     local function playTail()
         local remaining = config.Sound.Duration - (os.clock() - started)
@@ -136,8 +131,8 @@ remote.OnClientEvent:Connect(function(character, direction, locked)
         velocity.Parent = root
         dash.attachment, dash.velocity = attachment, velocity
     end
-    playDashSound(root)
-    playEffects(character, dash)
+    if options.DashVolume > 0 then playDashSound(root) end
+    if options.DashTrails then playEffects(character, dash) end
 end)
 
 run.PreSimulation:Connect(function(dt)
@@ -165,6 +160,7 @@ end)
 
 -- Sample after physics applies this frame's Motor6D transforms.
 run.PostSimulation:Connect(function()
+    if not options.Afterimages then return end
     for character, dash in active do
         if character.Parent and dash.root.Parent == character then
             afterimage(character, dash)

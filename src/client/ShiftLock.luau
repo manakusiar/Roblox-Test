@@ -3,27 +3,15 @@ local RunService = game:GetService("RunService")
 local input = game:GetService("UserInputService")
 local gui = game:GetService("GuiService")
 
-local screen = Instance.new("ScreenGui")
-screen.Name = "ShiftLock"
-screen.IgnoreGuiInset = true
-screen.ResetOnSpawn = false
-screen.Parent = Players.LocalPlayer:WaitForChild("PlayerGui")
-local dot = Instance.new("Frame")
-dot.AnchorPoint = Vector2.new(0.5, 0.5)
-dot.Position = UDim2.fromScale(0.5, 0.5)
-dot.Size = UDim2.fromOffset(5, 5)
-dot.BorderSizePixel = 0
-dot.BackgroundColor3 = Color3.new(1, 1, 1)
-dot.BackgroundTransparency = 1
-dot.Parent = screen
-Instance.new("UICorner", dot).CornerRadius = UDim.new(1, 0)
-local outline = Instance.new("UIStroke", dot)
-outline.Transparency = 1
+local screen = Players.LocalPlayer:WaitForChild("PlayerGui"):WaitForChild("ShiftLock")
+require(game.ReplicatedStorage.Shared:WaitForChild("AmberStyles")).link(screen)
+local dot = screen:WaitForChild("Dot")
+local outline = dot.UIStroke
 
 local lock = {}
 local humanoid
 local enabled, active, focused = false, false, true
-local shoulder = 1
+local options = require(script.Parent:WaitForChild("PlayerOptions"))
 local previousRotate, previousIcon, previousOffset
 local offset = Vector3.zero
 local opacity = 0
@@ -43,14 +31,20 @@ function lock.bind(nextHumanoid)
         humanoid.CameraOffset = previousOffset
     end
     humanoid = nextHumanoid
-    enabled, shoulder, opacity = false, 1, 0
+    enabled, opacity = false, 0
     previousOffset, offset = nil, Vector3.zero
     dot.BackgroundTransparency, outline.Transparency = 1, 1
 end
 
+local suspended = false
+function lock.suspend(value)
+    suspended = value
+    if value then release() end
+end
+
 local function available()
     local camera = workspace.CurrentCamera
-    return humanoid and humanoid.Health > 0 and not humanoid.Sit and humanoid.RootPart
+    return not suspended and humanoid and humanoid.Health > 0 and not humanoid.Sit and humanoid.RootPart
         and focused and not gui.MenuIsOpen and not input:GetFocusedTextBox()
         and camera and camera.CameraSubject == humanoid and camera.CameraType ~= Enum.CameraType.Scriptable
 end
@@ -68,10 +62,10 @@ input.InputBegan:Connect(function(key, processed)
     if processed or not available() then
         return
     end
-    if key.KeyCode == Enum.KeyCode.LeftControl then
+    if key.KeyCode == Enum.KeyCode.LeftShift or key.KeyCode == Enum.KeyCode.RightShift then
         enabled = not enabled
     elseif enabled and key.KeyCode == Enum.KeyCode.LeftAlt then
-        shoulder = -shoulder
+        options.cycle("Shoulder")
     end
 end)
 
@@ -91,6 +85,7 @@ RunService:BindToRenderStep("ShiftLockOffset", Enum.RenderPriority.Camera.Value 
     if not previousOffset then
         return
     end
+    local shoulder = options.Shoulder == "Right" and 1 or -1
     local target = active and Vector3.new(1.75 * shoulder, 0.35, 0) or Vector3.zero
     local alpha = 1 - math.exp(-20 * dt)
     offset = offset:Lerp(target, alpha)
@@ -99,6 +94,7 @@ RunService:BindToRenderStep("ShiftLockOffset", Enum.RenderPriority.Camera.Value 
         offset, opacity = Vector3.zero, 0
     end
     humanoid.CameraOffset = previousOffset + offset
+    dot.Visible = options.Reticle
     dot.BackgroundTransparency = 1 - opacity
     outline.Transparency = 1 - 0.8 * opacity
     if not active and opacity == 0 then
@@ -107,16 +103,16 @@ RunService:BindToRenderStep("ShiftLockOffset", Enum.RenderPriority.Camera.Value 
 end)
 
 -- Called after Roblox's camera update. Only yaw follows the camera.
-function lock.update(dt, root, direction, rotationTime)
+function lock.update(dt, root, rotationTime)
     if not active or not root then
-        return true
+        return
     end
     input.MouseBehavior = Enum.MouseBehavior.LockCenter
     input.MouseIconEnabled = false
     local look = workspace.CurrentCamera.CFrame.LookVector
     local flat = Vector3.new(look.X, 0, look.Z)
     if flat.Magnitude < 0.001 then
-        return false
+        return
     end
     local forward = flat.Unit
     if not humanoid.PlatformStand and humanoid:GetState() ~= Enum.HumanoidStateType.Climbing then
@@ -127,8 +123,6 @@ function lock.update(dt, root, direction, rotationTime)
             root.CFrame = facing
         end
     end
-    -- Include forward diagonals, reject strafing and backwards movement.
-    return direction.Magnitude > 0.01 and direction.Unit:Dot(forward) >= 0.65
 end
 
 function lock.isActive()

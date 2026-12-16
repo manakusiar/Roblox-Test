@@ -11,17 +11,40 @@
             "id": "c50848b2dbe7d492",
             "type": "leaf",
             "state": {
-              "type": "markdown",
+              "type": "image",
               "state": {
-                "file": "ideas_n_plans.md",
-                "mode": "source",
-                "source": false
+                "file": "images_n_comparisons/roblox test comparison old/Screenshot 2026-12-15 190037.png"
               },
-              "icon": "lucide-file",
-              "title": "ideas_n_plans"
+              "icon": "lucide-image",
+              "title": "Screenshot 2026-12-15 190037"
+            }
+          },
+          {
+            "id": "757810e19cb0f6c8",
+            "type": "leaf",
+            "state": {
+              "type": "excalidraw",
+              "state": {
+                "file": "images_n_comparisons/drawing_comparison.md"
+              },
+              "icon": "excalidraw-icon",
+              "title": "drawing_comparison"
+            }
+          },
+          {
+            "id": "575066f87b3ef07f",
+            "type": "leaf",
+            "state": {
+              "type": "image",
+              "state": {
+                "file": "images_n_comparisons/dying light the beast.png"
+              },
+              "icon": "lucide-image",
+              "title": "dying light the beast"
             }
           }
-        ]
+        ],
+        "currentTab": 2
       }
     ],
     "direction": "vertical"
@@ -190,10 +213,29 @@
       "obsidian-kanban:Create new board": false
     }
   },
-  "active": "c50848b2dbe7d492",
+  "active": "ff1cbb881724212f",
   "lastOpenFiles": [
-    "software.md",
+    "images_n_comparisons/tavern town skill tree.png",
+    "images_n_comparisons/drawing_comparison.md",
+    "images_n_comparisons/dying light the beast.png",
+    "images_n_comparisons/roblox test comparison old/Screenshot 2026-12-15 190037.png",
+    "images_n_comparisons/roblox test comparison old",
+    "images_n_comparisons/link start/Screenshot 2026-12-15 162727.png",
+    "images_n_comparisons/roblox test comparison old/Screenshot 2026-12-15 190043.png",
+    "images_n_comparisons/roblox test comparison old/Screenshot 2026-12-15 190047.png",
+    "images_n_comparisons/roblox test comparison old/Screenshot 2026-12-15 190055.png",
+    "images_n_comparisons/roblox test comparison old/Screenshot 2026-12-15 190103.png",
+    "images_n_comparisons/link start/Pasted image 20261215190729.png",
+    "images_n_comparisons/link start/Pasted image 20261215190651.png",
+    "images_n_comparisons/link start",
+    "images_n_comparisons/Untitled.md",
+    "images_n_comparisons/afk arena",
+    "images_n_comparisons/arcane odyssey",
+    "abilities.md",
+    "attributes.md",
     "ideas_n_plans.md",
+    "images_n_comparisons",
+    "software.md",
     "Welcome.md"
   ]
 }

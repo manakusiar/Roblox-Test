@@ -1,10 +1,28 @@
 local Players = game:GetService("Players")
 local storage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
+local gui = game:GetService("GuiService")
+task.spawn(function()
+    local registry = require(storage:WaitForChild("Shared"):WaitForChild("Abilities"))
+    local bindAuras = require(script:WaitForChild("AbilityAuras"))(registry.GetAll())
+    local function watchPlayer(player)
+        player.CharacterAdded:Connect(bindAuras)
+        if player.Character then bindAuras(player.Character) end
+    end
+    Players.PlayerAdded:Connect(watchPlayer)
+    for _,player in Players:GetPlayers() do watchPlayer(player) end
+end)
+task.spawn(function()
+    require(script:WaitForChild("PunchAnimations"))
+end)
+task.spawn(function()
+    require(script:WaitForChild("AbilityInput"))
+end)
 local input = game:GetService("UserInputService")
 local config = storage:WaitForChild("Shared"):WaitForChild("Config")
 local animations = require(config:WaitForChild("Animations"))
 local movement = require(config:WaitForChild("Movement"))
+local options = require(script:WaitForChild("PlayerOptions"))
 local Landing = require(storage.Shared:WaitForChild("Landing"))
 local request = storage:WaitForChild("SprintRequest")
 local player = Players.LocalPlayer
@@ -22,32 +40,69 @@ local tracks = {}
 local current
 local fov = movement.WalkFov
 
-local function setHeld(value)
-    held = value
+local doubleTapWindow = 0.3
+local movementKeys = {
+    [Enum.KeyCode.W] = true, [Enum.KeyCode.A] = true,
+    [Enum.KeyCode.S] = true, [Enum.KeyCode.D] = true,
+}
+local controlKeys = {[Enum.KeyCode.LeftControl] = true, [Enum.KeyCode.RightControl] = true}
+local controlsHeld = {}
+local windowFocused = true
+local pressed = {}
+local firstTaps = {}
+local function resetSprint()
+    held = false
+    table.clear(controlsHeld)
+    table.clear(pressed)
+    table.clear(firstTaps)
 end
-input.InputBegan:Connect(function(key, processed)
-    if not processed and key.KeyCode == Enum.KeyCode.LeftShift then
-        setHeld(true)
+input.InputBegan:Connect(function(event, processed)
+    local key = event.KeyCode
+    if processed or input:GetFocusedTextBox() then return end
+    if controlKeys[key] then
+        controlsHeld[key] = true
+        return
+    end
+    if not movementKeys[key] or pressed[key] then return end
+    pressed[key] = true
+    if held or not options.DoubleTapSprint then return end
+    local now = os.clock()
+    local firstTap = firstTaps[key]
+    if firstTap and now - firstTap <= doubleTapWindow then
+        held = true
+        table.clear(firstTaps)
+    else
+        firstTaps[key] = now
     end
 end)
-input.InputEnded:Connect(function(key)
-    if key.KeyCode == Enum.KeyCode.LeftShift then
-        setHeld(false)
+input.InputEnded:Connect(function(event)
+    local key = event.KeyCode
+    if controlKeys[key] then controlsHeld[key] = nil end
+    if not movementKeys[key] then return end
+    pressed[key] = nil
+    if not next(pressed) then
+        held = false
+    end
+end)
+options.Changed:Connect(function(key)
+    if key == "DoubleTapSprint" then
+        held = false
+        table.clear(firstTaps)
     end
 end)
 input.WindowFocusReleased:Connect(function()
-    setHeld(false)
+    windowFocused = false
+    resetSprint()
 end)
-game:GetService("GuiService").MenuOpened:Connect(function()
-    setHeld(false)
+input.WindowFocused:Connect(function()
+    windowFocused = true
 end)
-input.TextBoxFocused:Connect(function()
-    setHeld(false)
-end)
+gui.MenuOpened:Connect(resetSprint)
+input.TextBoxFocused:Connect(resetSprint)
 
 local function cleanup()
     RunService:UnbindFromRenderStep("R6Movement")
-    setHeld(false)
+    resetSprint()
     shiftLock.bind(nil)
     Directional.setLocal(nil, nil, false)
     requested = false
@@ -108,13 +163,19 @@ local function bind(character)
         local softContact = state == Enum.HumanoidStateType.Landed and impact and impact.name == "Normal"
         local moving = (state == Enum.HumanoidStateType.Running or softContact)
             and humanoid.MoveDirection.Magnitude > 0 and speed > 0.5
-        local allowed = shiftLock.update(dt, root, humanoid.MoveDirection, movement.ShiftLockRotationTime)
-        local wantsSprint = held and allowed
+        shiftLock.update(dt, root, movement.ShiftLockRotationTime)
+        local hasMovementInput = humanoid.MoveDirection.Magnitude > 0
+        local sprintShortcut = held or next(controlsHeld) ~= nil
+        local sprintMode = if options.AutoSprint then hasMovementInput and not sprintShortcut
+            else held or (hasMovementInput and sprintShortcut)
+        local wantsSprint = windowFocused and not gui.MenuIsOpen and not input:GetFocusedTextBox()
+            and sprintMode
         if wantsSprint ~= requested then
             requested = wantsSprint
             request:FireServer(character, requested)
         end
-        local sprint = moving and requested and humanoid.WalkSpeed > movement.WalkSpeed
+        local walk = character:GetAttribute("WalkTarget") or movement.WalkSpeed
+        local sprint = moving and requested and humanoid.WalkSpeed > walk
         local airborne = state == Enum.HumanoidStateType.Jumping
             or state == Enum.HumanoidStateType.Freefall
         if state == Enum.HumanoidStateType.Running then
@@ -177,13 +238,14 @@ local function bind(character)
             current:AdjustSpeed(sign * math.clamp(speed / base, 0.5, 1.5))
         end
 
-        local target = carrySprint and movement.SprintFov or movement.WalkFov
+        local target = carrySprint and options.SprintZoom and movement.SprintFov or movement.WalkFov
         if fov ~= target then
             local step = (movement.SprintFov - movement.WalkFov) * dt / movement.FadeTime
             fov += math.clamp(target - fov, -step, step)
         end
         if workspace.CurrentCamera then
-            workspace.CurrentCamera.FieldOfView = fov + Dash.fov(character)
+            workspace.CurrentCamera.FieldOfView = options.FieldOfView + (fov - movement.WalkFov)
+                + (options.DashZoom and Dash.fov(character) or 0)
         end
     end)
 end

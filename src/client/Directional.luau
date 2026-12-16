@@ -1,3 +1,4 @@
+local punchStride = require(script.Parent:WaitForChild("PunchStride"))
 local Directional = {}
 local localYaw = 0
 
@@ -21,7 +22,7 @@ function Directional.setLocal(root, direction, locked)
     return sign
 end
 
-function Directional.apply(rig, isLocal, dt)
+function Directional.apply(rig, isLocal, dt, now)
     local yaw = 0
     if rig.humanoid:GetState() == Enum.HumanoidStateType.Running then
         if isLocal then
@@ -39,7 +40,8 @@ function Directional.apply(rig, isLocal, dt)
     local previous = rig.strideYaw or 0
     local angle = previous + (yaw - previous) * (1 - math.exp(-dt / 0.065))
     rig.strideYaw = angle
-    if math.abs(angle) < 0.001 then return end
+    local stride, correction, weight = punchStride(rig, now)
+    if not stride and math.abs(angle) < 0.001 then return end
 
     -- Turn the stance around the torso center and redirect the remaining
     -- swing inside each hip's mirrored joint frame. Leave the torso alone.
@@ -51,7 +53,14 @@ function Directional.apply(rig, isLocal, dt)
         local axis = pivot.Rotation:Inverse() * swing * pivot.Rotation
         local base = hip.Transform
         rig.base[i] = base
-        hip.Transform = pivot:Inverse() * stance * pivot * axis * base * axis:Inverse()
+        local turn = pivot:Inverse() * stance * pivot * axis
+        local result = turn * base * axis:Inverse()
+        if stride then
+            local walking = turn * stride[i-3] * axis:Inverse()
+            local target = pivot:Inverse() * correction * pivot * walking
+            result = result:Lerp(target, weight)
+        end
+        hip.Transform = result
     end
 end
 

@@ -1,0 +1,22 @@
+<roblox version="4">
+  <Item class="ParticleEmitter" referent="FireAura">
+    <Properties>
+      <string name="Name">FireAura</string>
+      <bool name="Enabled">false</bool>
+      <Content name="Texture"><url>rbxassetid://16676455805</url></Content>
+      <token name="FlipbookLayout">2</token>
+      <token name="FlipbookMode">1</token>
+      <ColorSequence name="Color">0 1 0.3137255 0.08235294 0 1 1 0.3137255 0.08235294 0 </ColorSequence>
+      <NumberSequence name="Transparency">0 1 0 0.5 0 0 1 1 0 </NumberSequence>
+      <NumberSequence name="Size">0 1.1 0 1 1.1 0 </NumberSequence>
+      <NumberRange name="Rotation">-360 360 </NumberRange>
+      <NumberRange name="Lifetime">1 1 </NumberRange>
+      <NumberRange name="Speed">0.001 0.001 </NumberRange>
+      <float name="Rate">20</float>
+      <float name="LightEmission">0.5</float>
+      <float name="Brightness">2</float>
+      <float name="ZOffset">-1</float>
+      <bool name="LockedToPart">true</bool>
+    </Properties>
+  </Item>
+</roblox>

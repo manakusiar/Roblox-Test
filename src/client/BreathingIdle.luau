@@ -140,7 +140,9 @@ local function absorb(rig, profile, t)
     settle(6, CFrame.Angles(lean - spread, 0, 0))
 end
 
+local options = require(script.Parent:WaitForChild("PlayerOptions"))
 local function cameraImpact()
+    if not options.LandingMotion then return end
     local rig = poses[Players.LocalPlayer]
     local camera = workspace.CurrentCamera
     if not rig or not rig.impact or rig.impact.dip == 0 or not camera
@@ -184,7 +186,7 @@ return function()
             if rig then
                 rig.impact, rig.progress = Landing.step(rig.landing, rig.humanoid, rig.root, time)
                 update(rig, (time / period + 30 * (player.UserId % 97) / 97) * 2 * math.pi, dt)
-                Directional.apply(rig, player == Players.LocalPlayer, dt)
+                Directional.apply(rig, player == Players.LocalPlayer, dt, time)
                 Lean.apply(rig, dt, Dash.isActive(character), player == Players.LocalPlayer)
                 if rig.impact then
                     if rig.progress == 0 and player == Players.LocalPlayer and RunService:IsStudio() then

@@ -21,6 +21,12 @@
       }
     },
 
+    "StarterGui": {
+      "$ignoreUnknownInstances": true,
+      "AbilityHUD": { "$path": "src/ui/AbilityHUD.rbxmx" },
+      "ShiftLock": { "$path": "src/ui/ShiftLock.rbxmx" }
+    },
+
     "StarterPlayer": {
       "$properties": {
         "GameSettingsAvatar": "R6",
